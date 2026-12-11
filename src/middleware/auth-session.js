@@ -38,15 +38,18 @@ export async function createSession(staffUserId, response) {
     ...cookieOptions(true),
     expires: expiresAt,
   });
+
+  return token;
 }
 
 export function clearSessionCookie(response) {
   response.clearCookie(SESSION_COOKIE, cookieOptions(true));
 }
 
-export function setCsrfCookie(response, token) {
-  response.cookie('tuc_csrf', token, {
-    ...cookieOptions(false),
+export function setCsrfCookie(response, nonce) {
+  // Token CSRF dikembalikan lewat JSON, jadi cookie hanya menyimpan nonce dan tetap HttpOnly.
+  response.cookie('tuc_csrf', nonce, {
+    ...cookieOptions(true),
     maxAge: SESSION_TTL_MS,
   });
 }
@@ -70,7 +73,8 @@ export async function requireAuth(request, response, next) {
 
     request.authUser = {
       id: `U${session.staffUser.staffUserId}`,
-      staffUserId: session.staffUser.staffUserId,
+      // Prisma mengembalikan BigInt; JSON.stringify tidak bisa menyerialisasinya.
+      staffUserId: Number(session.staffUser.staffUserId),
       fullName: session.staffUser.fullName,
       email: session.staffUser.email,
       role: session.staffUser.role,

@@ -11,6 +11,7 @@ export const transactionBodySchema = Joi.object({
     .required()
     .unknown(false),
   paymentMethod: Joi.string().trim().min(1).max(30).required(),
+  notes: Joi.string().trim().max(500).allow('').optional(),
 }).unknown(false);
 
 export const orderStatusBodySchema = Joi.object({
@@ -21,6 +22,7 @@ export const registerBodySchema = Joi.object({
   fullName: Joi.string().trim().min(2).max(100).required(),
   email: Joi.string().trim().lowercase().email().max(254).required(),
   password: Joi.string().min(8).max(72).required(),
+  inviteCode: Joi.string().trim().min(1).max(200).required(),
 }).unknown(false);
 
 export const loginBodySchema = Joi.object({

@@ -2,9 +2,11 @@ import { ApiError } from './api-error.js';
 
 export function validateBody(schema) {
   return (request, response, next) => {
+    // convert: true agar .trim()/.lowercase() pada skema benar-benar mengubah nilai,
+    // bukan sekadar menjadi aturan validasi yang menolak input mixed-case.
     const { error, value } = schema.validate(request.body, {
       abortEarly: false,
-      convert: false,
+      convert: true,
     });
 
     if (error) {

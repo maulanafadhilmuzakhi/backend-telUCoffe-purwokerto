@@ -6,10 +6,12 @@ Express API untuk prototipe kasir dan inventaris Tel-U Coffee Purwokerto.
 
 ```bash
 npm install
+cp .env.example .env   # lalu isi kredensial Supabase, CSRF_SECRET, dan REGISTRATION_CODE
 npm run dev
+npm test               # pengujian unit (node:test)
 ```
 
-Server berjalan di `http://localhost:5000` secara default.
+Server berjalan di `http://localhost:5000` secara default. `CSRF_SECRET` (minimal 16 karakter) wajib diisi atau server akan menolak untuk start.
 
 ## Supabase dan Prisma
 
@@ -61,7 +63,7 @@ Request body untuk restock, transaksi, dan perubahan status pesanan memiliki ske
 - `GET /api/ingredients`: stok aktif dan batas minimum/maksimum.
 - `POST /api/ingredients/:id/restock`: tambah stok dan catat pergerakan inventori.
 - `GET /api/menus`: katalog, resep, ketersediaan, dan estimasi porsi maksimal.
-- `POST /api/transactions`: simpan transaksi, antrean awal, snapshot resep, potong stok, dan catat pergerakan stok dalam satu transaksi database.
+- `POST /api/transactions`: simpan transaksi, antrean awal, snapshot resep, potong stok, dan catat pergerakan stok dalam satu transaksi database. Field `notes` opsional (maks. 500 karakter) akan tampil di antrean barista.
 - `GET /api/orders`: membaca hingga 100 pesanan terbaru untuk antrean barista.
 - `PATCH /api/orders/:id/status`: memajukan status pesanan dari `Menunggu` → `Sedang Diracik` → `Selesai`.
 - `GET /api/forecast`: meneruskan hasil layanan forecasting Data Science.
@@ -75,19 +77,19 @@ Forecasting memerlukan `DS_FORECAST_URL` di `.env`, berupa URL endpoint FastAPI/
 ## Login dengan cookie
 
 - `GET /api/auth/csrf`: mengambil token CSRF sebelum request yang mengubah data.
-- `POST /api/auth/register`: mendaftarkan staf baru sebagai `cashier`.
+- `POST /api/auth/register`: mendaftarkan staf baru sebagai `cashier`. Hanya aktif jika `REGISTRATION_CODE` diisi, dan request harus menyertakan `inviteCode` yang sama. Jika `REGISTRATION_CODE` kosong, endpoint mengembalikan `403 REGISTRATION_DISABLED`.
 - `POST /api/auth/login`: login dan menerima cookie sesi `HttpOnly`.
 - `GET /api/auth/me`: membaca profil dari sesi aktif.
 - `POST /api/auth/logout`: mencabut sesi dan menghapus cookie.
 
-Kirim `credentials: 'include'` pada request frontend. Untuk setiap `POST`, `PATCH`, atau `DELETE`, ambil token dari `/api/auth/csrf`, lalu kirim sebagai header `x-csrf-token`. Cookie sesi berlaku 7 hari, disimpan sebagai hash di database, dan dicabut saat logout. Login dan registrasi dibatasi 10 percobaan per 15 menit.
+Kirim `credentials: 'include'` pada request frontend. Untuk setiap `POST`, `PATCH`, atau `DELETE`, ambil token dari `/api/auth/csrf`, lalu kirim sebagai header `x-csrf-token`. Token CSRF ditandatangani dengan `CSRF_SECRET` dan diikat ke sesi aktif; cookie `tuc_csrf` hanya berisi nonce bersifat `HttpOnly`, token asli dikembalikan lewat JSON. Cookie sesi berlaku 7 hari, disimpan sebagai hash di database, dan dicabut saat logout. Login dan registrasi dibatasi 10 percobaan per 15 menit.
 
-Alur frontend: panggil `GET /api/auth/csrf` dengan credentials, simpan `csrfToken` dari JSON, lalu sertakan token itu di header `x-csrf-token` saat register/login/logout. Setelah login berhasil, browser menyimpan cookie sesi HttpOnly; panggilan berikutnya harus tetap memakai `credentials: 'include'`.
+Alur frontend: panggil `GET /api/auth/csrf` dengan credentials, simpan `csrfToken` dari JSON, lalu sertakan token itu di header `x-csrf-token`. Setelah login/registrasi/logout, respons mengembalikan `csrfToken` baru yang sudah terikat pada sesi terbaru — **selalu perbarui header** dengan nilai ini sebelum request berikutnya. Jika sesi berubah di luar alur tersebut, panggil ulang `GET /api/auth/csrf`.
 
-Registrasi publik selalu membuat akun `cashier`; role tidak dapat dipilih dari request. Manager dapat mengubah role staf melalui database. Restock dan forecast memerlukan role `manager`; antrean memerlukan `barista` atau `manager`.
+Registrasi selalu membuat akun `cashier`; role tidak dapat dipilih dari request. Manager dapat mengubah role staf melalui database. Restock dan forecast memerlukan role `manager`; antrean memerlukan `barista` atau `manager`. Restock yang melebihi `maxStock` ditolak dengan `409 RESTOCK_EXCEEDS_MAX`.
 
 Jika frontend dan backend berada pada domain berbeda di produksi, gunakan HTTPS dan atur `COOKIE_SAME_SITE=none`. Izinkan origin frontend yang tepat pada `FRONTEND_ORIGIN`.
 
 ## Konfigurasi
 
-Salin `.env.example` ke `.env` bila perlu mengubah port atau origin frontend yang diizinkan.
+Variabel yang dibaca kode: `PORT`, `FRONTEND_ORIGIN`, `DATABASE_URL`, `DIRECT_URL`, `CSRF_SECRET`, `REGISTRATION_CODE`, `DS_FORECAST_URL`, `NODE_ENV`, `COOKIE_SAME_SITE`, dan `COOKIE_SECURE`. Salin `.env.example` ke `.env` lalu sesuaikan. Jangan pernah commit `.env` yang berisi password database, secret CSRF, atau kode undangan.

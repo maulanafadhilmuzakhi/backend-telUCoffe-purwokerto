@@ -91,6 +91,7 @@ router.post('/', requireRoles('cashier', 'manager'), validateBody(transactionBod
           receiptNo: makeReceiptNumber(),
           status: 'completed',
           paymentMethod: request.body.paymentMethod,
+          notes: request.body.notes || null,
           orderStatus: 'Menunggu',
           totalAmount,
         },

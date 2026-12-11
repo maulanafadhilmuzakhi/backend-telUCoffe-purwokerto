@@ -41,6 +41,17 @@ router.post('/:id/restock', requireRoles('manager'), validateBody(restockBodySch
       throw new ApiError(404, 'INGREDIENT_NOT_FOUND', 'Bahan baku tidak ditemukan.');
     }
 
+    if (ingredient.maxStock !== null) {
+      const nextStock = new Prisma.Decimal(ingredient.currentStock).add(amount);
+      if (nextStock.gt(ingredient.maxStock)) {
+        throw new ApiError(409, 'RESTOCK_EXCEEDS_MAX', 'Jumlah restock melebihi batas maksimum stok.', {
+          current_stock: toNumber(ingredient.currentStock),
+          requested: request.body.amount,
+          max_stock: toNumber(ingredient.maxStock),
+        });
+      }
+    }
+
     const updated = await transaction.ingredient.update({
       where: { ingredientId },
       data: { currentStock: { increment: amount } },

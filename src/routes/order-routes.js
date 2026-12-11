@@ -36,10 +36,11 @@ router.get('/', requireRoles('barista', 'manager'), async (_request, response) =
       time: formatTime(order.soldAt),
       method: order.paymentMethod,
       status: order.orderStatus,
+      notes: order.notes,
       items: order.saleItems.map((item) => ({
         name: item.menuNameSnapshot,
         qty: item.quantity,
-        note: 'Standar',
+        note: order.notes,
       })),
     })),
   );
