@@ -66,13 +66,24 @@ Request body untuk restock, transaksi, dan perubahan status pesanan memiliki ske
 - `POST /api/transactions`: simpan transaksi, antrean awal, snapshot resep, potong stok, dan catat pergerakan stok dalam satu transaksi database. Field `notes` opsional (maks. 500 karakter) akan tampil di antrean barista.
 - `GET /api/orders`: membaca hingga 100 pesanan terbaru untuk antrean barista.
 - `PATCH /api/orders/:id/status`: memajukan status pesanan dari `Menunggu` → `Sedang Diracik` → `Selesai`.
-- `GET /api/forecast`: meneruskan hasil layanan forecasting Data Science.
+- `GET /api/forecast` (manager): mengambil stok & transaksi 14 hari terakhir dari DB, memetakan nama bahan ke ID resmi AI (`src/utils/forecast-mapper.js`), mengirim `POST` ke `AI_FORECAST_URL`, lalu mengembalikan hasil yang sudah disesuaikan dengan tampilan frontend.
 
 ID pada API memakai awalan `B` untuk bahan, `M` untuk menu, dan `TRX` untuk nomor transaksi. Field maksimum stok, kategori, dan ikon bernilai `null` sampai datanya diisi.
 Transaksi baru membuat antrean dengan status `Menunggu`; endpoint antrean hanya mengizinkan transisi maju ke `Sedang Diracik`, lalu `Selesai`.
 Constraint khusus untuk status pesanan dan tautan ledger stok juga dijaga oleh file migrasi SQL.
 
-Forecasting memerlukan `DS_FORECAST_URL` di `.env`, berupa URL endpoint FastAPI/Flask tim Data Science. Jika belum diatur, endpoint mengembalikan `503 FORECAST_NOT_CONFIGURED`.
+### Integrasi AI Forecasting
+
+Service AI sudah di-deploy di `https://asah-final-project-production.up.railway.app` (Swagger: `/docs`). Backend memanggil `POST /api/ai/forecast` dengan payload:
+
+- `current_stocks`: stok terkini dari tabel `ingredients`.
+- `recent_daily_usages`: pemakaian harian dari `inventory_movements` bertipe `sale` (14 hari terakhir).
+- `recent_transactions`: item transaksi dari `sale_items` + `sales` (14 hari terakhir).
+- `days: 6`, `include_ai_summary: true`.
+
+ID resmi 33 bahan diambil dari `GET /api/ai/ingredients`. Nama bahan di DB Full-Stack tidak identik, jadi `INGREDIENT_ALIASES` di `src/utils/forecast-mapper.js` memetakan misalnya `Biji Kopi Arabika → Kopi (2)` dan `Susu UHT Full Cream → Susu (1)`. Bahan tanpa padanan tetap dikirim memakai `ingredient_name`.
+
+Response AI diubah menjadi bentuk yang dipakai `ForecastView` (`chartTitle`, `chartSubtitle`, `series`, `recommendations`) dan ditambah `aiSummary`, `insights`, serta `meta`. Jika service lambat atau bermasalah, endpoint mengembalikan `504 FORECAST_TIMEOUT` / `502 FORECAST_SERVICE_ERROR` dengan pesan yang jelas. `AI_FORECAST_URL` bisa diganti di `.env`; default-nya URL Railway tersebut.
 
 ## Login dengan cookie
 
