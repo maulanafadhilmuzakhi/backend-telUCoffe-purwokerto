@@ -1,0 +1,30 @@
+services:
+  - type: web
+    name: backend-telucoffe-purwokerto
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: DIRECT_URL
+        sync: false
+      - key: CSRF_SECRET
+        generateValue: true
+      - key: REGISTRATION_CODE
+        sync: false
+      - key: FRONTEND_ORIGIN
+        value: "http://localhost:5173"
+      - key: AI_FORECAST_URL
+        value: "https://asah-final-project-production.up.railway.app/api/ai/forecast"
+      - key: COOKIE_SAME_SITE
+        value: none
+      - key: COOKIE_SECURE
+        value: "true"
