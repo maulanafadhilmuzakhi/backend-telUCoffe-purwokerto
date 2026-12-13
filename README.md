@@ -1,6 +1,23 @@
-# Tel-U Coffee Backend
+# backend-telUCoffe-purwokerto
 
-Express API untuk prototipe kasir dan inventaris Tel-U Coffee Purwokerto.
+## Tentang proyek
+
+Backend REST API untuk **Tel-U Coffee Purwokerto**, bagian dari Capstone Project Asah 2026 (ID tim A26-CS023, tim SYNAPSIX). UMKM ini menjual makanan & minuman dengan sistem bayar di kasir. Stok bahan baku sebelumnya masih dicatat manual dan baru dilaporkan saat closing, sehingga kasir sering menerima pesanan menu yang bahannya sudah habis dan harus membatalkan pesanan.
+
+Solusi yang dibangun tim mencakup aplikasi kasir web dengan indikator ketersediaan menu real-time, **auto-deduct stok** berdasarkan resep setiap transaksi, penguncian menu saat bahan habis, dasbor stok, antrean barista, dan rekomendasi restock berbasis model forecasting AI.
+
+Repository ini berisi **backend-nya**: Express 5 + Prisma 7 + PostgreSQL (Supabase), validasi Joi, autentikasi cookie session + CSRF, dan integrasi ke layanan AI forecasting tim. Frontend ada di repository terpisah: `frontend-telUCoffe-purwokerto`.
+
+### Fitur utama backend
+
+- Autentikasi staf (register dengan kode undangan, login, logout, `me`) dengan cookie HttpOnly, session hash, dan CSRF yang diikat ke sesi.
+- Katalog menu & bahan baku lengkap dengan resep, stok minimum/maksimum, dan status ketersediaan.
+- Transaksi kasir dengan pemotongan stok atomik dalam satu transaksi database (Serializable) + snapshot resep + ledger pergerakan stok.
+- Antrean barista dengan transisi status yang divalidasi dan konkurensi aman.
+- Endpoint forecasting yang mengirim stok & transaksi terbaru dari database ke layanan AI di Railway, lalu mengembalikan hasil yang siap ditampilkan frontend.
+- Role `cashier`, `barista`, dan `manager` dengan pembatasan akses per endpoint.
+
+Dikembangkan oleh tim Full-Stack SYNAPSIX (Teriana Halawa, Maulana Fadhil Muzakhi); penyempurnaan keamanan, pengujian, dan integrasi layanan AI dilakukan oleh Maulana Fadhil Muzakhi.
 
 ## Menjalankan secara lokal
 
